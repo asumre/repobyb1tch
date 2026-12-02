@@ -1,0 +1,8 @@
+Origin: repobyb1tch
+Label: repobyb1tch
+Suite: stable
+Version: 1.0
+Codename: stable
+Architectures: iphoneos-arm iphoneos-arm64 iphoneos-arm64e
+Components: main
+Description: just tweaks for ios 9-18 made or repacked by asumre 
