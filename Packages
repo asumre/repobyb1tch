@@ -1,0 +1,36 @@
+Package: dev.preloading.tubereplacer
+Version: 2.0.400
+Architecture: iphoneos-arm
+Maintainer: Preloading <me@preloading.dev>
+Installed-Size: 6172
+Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 5.0), firmware (<< 15.0)
+Conflicts: bag.xml.tuberepair
+Filename: debs/dev.preloading.tubereplacer_2.0.400_iphoneos-arm 2.deb
+Size: 1586510
+MD5sum: 3463c372dd4e2d2a7777e095858bb93a
+SHA1: 2884adc5bb46097b5c7e0d644a16c39835f2be0e
+SHA256: cd046ac87b9db7b2b9f7556123f15326cec04db48a17c5f31c71db9a6d1377f3
+Section: Tweaks
+Homepage: https://cydia.preloading.dev/depictions/tubereplacer/1.0/
+Description: A fix for YouTube with sign-in. Icon by aidenlovesstuff, original author is preloading
+Author: memeguyonyt
+Depiction: https://cydia.preloading.dev/depictions/tubereplacer/1.0/
+Icon: file:///Library/PreferenceBundles/TubeReplacerPrefs.bundle/icon@full.png
+Name: TubeReplacer+
+
+Package: prismshade.repackby.asumre
+Version: 19.10.2026-2+debug
+Architecture: iphoneos-arm64
+Maintainer: asumre
+Installed-Size: 34424
+Depends: mobilesubstrate
+Filename: debs/prismshade.repackby.asumre_19.10.2026-2+debug_iphoneos-arm64.deb
+Size: 28103660
+MD5sum: 9c9b70c8a8d289a71643e4f374e17d6a
+SHA1: a659e644857f2194e0df948b4682401b527c0f98
+SHA256: 5b046dd463ac308a302ea42fd5eb615bcf6c87c77faee92c530dafa59c0d9203
+Section: Tweaks
+Description: PrismShade shader library and ReShade FX resources for Roblox
+Author: kai, staraep, kiro
+Name: PrismShade for Rbx (rootless)
+
