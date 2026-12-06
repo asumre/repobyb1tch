@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>repo by b1tch</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#44506e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<style>
+  /* Plain, old-school CSS on purpose (no max(), calc(), vars, inset, aspect-ratio):
+     the whole layout is computed in JS so it works from iOS 5 up to iOS 26. */
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    overflow: hidden; background: #44506e;
+    -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: rgba(0,0,0,0);
+  }
+  body { position: absolute; left: 0; top: 0; }
+
+  #stage {
+    position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+    background-color: #44506e;
+    background-repeat: no-repeat;
+    -webkit-background-size: 100% 100%;
+    background-size: 100% 100%;
+  }
+
+  #add {
+    position: absolute; left: 0; top: 0; width: 200px; height: 76px;
+    margin: 0; padding: 0; border: 0; outline: 0; background: transparent;
+    cursor: pointer;
+    -webkit-appearance: none; appearance: none;
+    -ms-touch-action: manipulation; touch-action: manipulation;
+    -webkit-transition: -webkit-transform .06s; transition: transform .06s;
+  }
+  #add img {
+    position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+    display: block; border: 0;
+    pointer-events: none;
+    -webkit-user-drag: none;
+  }
+  /* pressed picture lies on top and shows only while a finger is down */
+  #add .img-down { opacity: 0; }
+  #add.down .img-down { opacity: 1; }
+  #add.down { -webkit-transform: scale(.985); transform: scale(.985); }
+
+  #hint {
+    position: absolute; left: 7%; width: 86%; top: 0; margin: 0;
+    text-align: center;
+    font: 600 15px/1.35 -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
+    color: #fff; text-shadow: 0 1px 3px rgba(20, 28, 50, .65);
+    opacity: 0;
+    -webkit-transition: opacity .25s; transition: opacity .25s;
+    pointer-events: none;
+  }
+  #hint.show { opacity: .95; }
+
+  #links {
+    position: absolute; left: 7%; width: 86%; top: 0; margin: 0;
+    text-align: center; display: none;
+    font: 600 17px/1.4 -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  }
+  #links a {
+    display: inline-block; margin: 4px 10px; padding: 8px 14px;
+    color: #fff; text-decoration: none; border-radius: 10px;
+    background: rgba(255,255,255,.18);
+    text-shadow: 0 1px 3px rgba(20, 28, 50, .65);
+    -webkit-user-select: none; user-select: none;
+  }
+  @font-face {
+    font-family: "Moon";
+    src: url("assets/Moon-Bold.otf") format("opentype");
+    font-weight: bold; font-style: normal;
+  }
+  #foot {
+    position: absolute; left: 0; width: 100%; bottom: 0; margin: 0;
+    padding: 0 12px 18px 12px;
+    padding-bottom: calc(14px + constant(safe-area-inset-bottom));
+    padding-bottom: calc(14px + env(safe-area-inset-bottom));
+    -webkit-box-sizing: border-box; box-sizing: border-box;
+    text-align: center;
+    font-family: "Moon", "Helvetica Neue", Arial, sans-serif; font-weight: bold;
+    font-size: 13px; line-height: 1.3; letter-spacing: .02em;
+    color: #fff; opacity: .8;
+    text-shadow: 0 1px 3px rgba(20, 28, 50, .65);
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+  <div id="stage">
+    <button id="add" type="button" aria-label="Add repo">
+      <img class="img-up"   src="assets/add.png"         alt="" draggable="false">
+      <img class="img-down" src="assets/add-pressed.png" alt="" draggable="false">
+    </button>
+    <p id="hint" role="status"></p>
+    <div id="links"></div>
+  </div>
+  <p id="foot">© 2026 asumre. No rights reserved, pls don’t sue</p>
+
+<script>
+/* ES5 only (no let/const/arrow/Promise) so it runs on iOS 5+ */
+(function () {
+  'use strict';
+
+  /* ============ settings ============ */
+  var REPO = 'https://asumre.github.io/repobyb1tch/';
+
+  // Tried in this order, the first one that "opens" wins.
+  var MANAGERS = [
+    { id: 'sileo', name: 'Sileo', url: 'sileo://source/' + REPO },
+    { id: 'zebra', name: 'Zebra', url: 'zbra://sources/add/' + REPO },
+    { id: 'cydia', name: 'Cydia', url: 'cydia://url/https://cydia.saurik.com/api/share#?source=' + REPO }
+  ];
+  var TRY_TIMEOUT = 1500; // ms to wait for an app to take over before trying the next one
+
+  var TEXT = {
+    opening: 'Opening {name}…',
+    none:    'Couldn\u2019t open an app. Repo link copied. Or tap your package manager:',
+    noneRaw: 'Couldn\u2019t open an app. Add this source manually, or tap your package manager:',
+    notIOS:  'Open this page on your iPhone. Repo link copied.',
+    notIOSRaw: 'Open this page on your iPhone. Repo link:'
+  };
+
+  /* Background artwork. x / y / w = button centre and width as a fraction of the artwork. */
+  var ART = {
+    wide: { ratio: 1080 / 1920, src: 'assets/bg-16x9.jpg', x: 0.504, y: 0.633, w: 0.598 }, // 16:9   (SE, 6/7/8 ...)
+    tall: { ratio:  886 / 1920, src: 'assets/bg-19x9.jpg', x: 0.506, y: 0.544, w: 0.561 }  // 19.5:9 (X and newer)
+  };
+  var BTN_RATIO = 406 / 1074; // button image height / width
+
+  /* ============ helpers ============ */
+  var stage = document.getElementById('stage');
+  var btn   = document.getElementById('add');
+  var hint  = document.getElementById('hint');
+  var links = document.getElementById('links');
+
+  function on(el, names, fn) {
+    for (var i = 0; i < names.length; i++) el.addEventListener(names[i], fn, false);
+  }
+  function addClass(el, c)    { if ((' ' + el.className + ' ').indexOf(' ' + c + ' ') < 0) el.className += ' ' + c; }
+  function removeClass(el, c) { el.className = (' ' + el.className + ' ').replace(' ' + c + ' ', ' ').replace(/^\s+|\s+$/g, ''); }
+
+  /* ============ layout (works everywhere) ============ */
+  var currentSrc = '';
+  function layout() {
+    var vw = window.innerWidth  || document.documentElement.clientWidth;
+    var vh = window.innerHeight || document.documentElement.clientHeight;
+    var a  = (vw / vh < 0.51) ? ART.tall : ART.wide;
+
+    // scale the artwork like "background-size: cover"
+    var sw, sh;
+    if (vh * a.ratio >= vw) { sh = vh; sw = vh * a.ratio; }
+    else                    { sw = vw; sh = vw / a.ratio; }
+
+    var s = stage.style;
+    s.width  = Math.round(sw) + 'px';
+    s.height = Math.round(sh) + 'px';
+    s.left   = Math.round((vw - sw) / 2) + 'px';
+    s.top    = Math.round((vh - sh) / 2) + 'px';
+    if (currentSrc !== a.src) { currentSrc = a.src; s.backgroundImage = 'url(' + a.src + ')'; }
+
+    var bw = sw * a.w, bh = bw * BTN_RATIO;
+    var b  = btn.style;
+    b.width  = Math.round(bw) + 'px';
+    b.height = Math.round(bh) + 'px';
+    b.left   = Math.round(sw * a.x - bw / 2) + 'px';
+    b.top    = Math.round(sh * a.y - bh / 2) + 'px';
+
+    var ty = Math.round(sh * a.y + bh / 2 + sh * 0.03);
+    hint.style.top = ty + 'px';
+    links.style.top = (ty + 62) + 'px';
+  }
+  layout();
+  on(window, ['resize', 'orientationchange'], function () { layout(); setTimeout(layout, 300); });
+  on(window, ['load', 'pageshow'], layout);
+
+  /* ============ pressed look while the finger is on the button ============ */
+  function down() { addClass(btn, 'down'); }
+  function up()   { removeClass(btn, 'down'); }
+  on(btn, ['touchstart', 'mousedown'], down);
+  on(btn, ['touchend', 'touchcancel', 'mouseup', 'mouseleave'], up);
+  on(window, ['touchend', 'touchcancel', 'blur'], up);   // finger slid off and was released elsewhere
+  on(btn, ['contextmenu'], function (e) { e.preventDefault(); });
+
+  /* ============ manual fallback: real links the user can tap ============ */
+  (function () {
+    for (var i = 0; i < MANAGERS.length; i++) {
+      var a = document.createElement('a');
+      a.href = MANAGERS[i].url;
+      a.appendChild(document.createTextNode(MANAGERS[i].name));
+      links.appendChild(a);
+    }
+  })();
+
+  /* ============ hint text ============ */
+  var hintTimer;
+  function say(msg, ms) {
+    hint.textContent = msg;
+    addClass(hint, 'show');
+    clearTimeout(hintTimer);
+    if (ms) hintTimer = setTimeout(function () { removeClass(hint, 'show'); }, ms);
+  }
+
+  function copyRepo() {
+    var ok = false;
+    try {
+      var t = document.createElement('textarea');
+      t.value = REPO; t.setAttribute('readonly', '');
+      t.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;font-size:16px';
+      document.body.appendChild(t);
+      t.focus(); t.select();
+      try { t.setSelectionRange(0, t.value.length); } catch (e2) {}
+      ok = !!(document.execCommand && document.execCommand('copy'));
+      document.body.removeChild(t);
+    } catch (e) {}
+    if (!ok) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(REPO);
+          ok = true;
+        }
+      } catch (e3) {}
+    }
+    return ok;
+  }
+
+  /* ============ "is the app installed?" ============
+     A web page cannot ask iOS which apps exist. So we open the app's URL scheme and
+     watch whether the browser goes to the background (blur / pagehide / hidden).
+     Nothing in TRY_TIMEOUT ms => treat it as not installed and try the next one. */
+  function tryOpen(url, cb) {
+    var done = false, timer;
+
+    function finish(opened) {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVis, false);
+      document.removeEventListener('webkitvisibilitychange', onVis, false);
+      window.removeEventListener('pagehide', onGone, false);
+      window.removeEventListener('blur', onGone, false);
+      cb(opened);
+    }
+    function onVis()  { if (document.hidden || document.webkitHidden) finish(true); }
+    function onGone() { finish(true); }
+
+    document.addEventListener('visibilitychange', onVis, false);
+    document.addEventListener('webkitvisibilitychange', onVis, false);
+    window.addEventListener('pagehide', onGone, false);
+    window.addEventListener('blur', onGone, false);
+    timer = setTimeout(function () { finish(false); }, TRY_TIMEOUT);
+
+    // Top-level navigation: modern iOS blocks custom schemes inside iframes.
+    // The page stays loaded; if the app is missing nothing happens.
+    try { window.location.href = url; } catch (e) { finish(false); }
+  }
+
+  function isIOS() {
+    var ua = navigator.userAgent || '';
+    return /iPad|iPhone|iPod/.test(ua) ||
+           (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); // iPadOS 13+ "desktop" mode
+  }
+
+  var busy = false;
+  function free() { busy = false; }
+
+  function addRepo() {
+    if (busy) return;
+    busy = true;
+    links.style.display = 'none';
+    var copied = copyRepo();   // must run right inside the tap, iOS refuses it later
+
+    var list = MANAGERS.slice(0);
+    // ?pm=sileo | zebra | cydia  ->  try only that one (handy for testing)
+    var m = /[?&]pm=(\w+)/.exec(location.search);
+    if (m) {
+      var only = [];
+      for (var k = 0; k < list.length; k++) if (list[k].id === m[1].toLowerCase()) only.push(list[k]);
+      if (only.length) list = only;
+    }
+
+    if (!isIOS() && !m) {
+      if (copied) say(TEXT.notIOS, 6000); else say(TEXT.notIOSRaw + ' ' + REPO, 9000);
+      free(); return;
+    }
+
+    var i = 0;
+    function next() {
+      if (i >= list.length) {
+        if (copied) say(TEXT.none, 12000); else say(TEXT.noneRaw + ' ' + REPO, 15000);
+        links.style.display = 'block';
+        free(); return;
+      }
+      var mgr = list[i++];
+      say(TEXT.opening.replace('{name}', mgr.name));
+      tryOpen(mgr.url, function (opened) {
+        if (opened) {
+          setTimeout(function () { removeClass(hint, 'show'); }, 1500);
+          free();
+        } else {
+          next();
+        }
+      });
+    }
+    next();
+  }
+
+  on(btn, ['click'], addRepo);
+})();
+</script>
+</body>
+</html>
