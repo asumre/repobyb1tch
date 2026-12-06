@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>repo by b1tch</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#44506e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<link rel="preload" as="image" href="assets/add-pressed.png">
+<style>
+  /* ---------- Layout: 16:9 iPhones (SE, 6/7/8) by default,
+                19.5:9 iPhones (X and newer) when the screen is taller ---------- */
+  :root {
+    --ratio: 0.5625;                  /* bg width / height   (1080x1920) */
+    --bg: url("assets/bg-16x9.jpg");
+    --btn-x: 50.4%;                   /* button centre, % of the background image */
+    --btn-y: 63.3%;
+    --btn-w: 59.8%;                   /* button width, % of the background image  */
+  }
+  @media (max-aspect-ratio: 51/100) {
+    :root {
+      --ratio: 0.4615;                /* 886x1920 */
+      --bg: url("assets/bg-19x9.jpg");
+      --btn-x: 50.6%;
+      --btn-y: 54.4%;
+      --btn-w: 56.1%;
+    }
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    overflow: hidden; background: #44506e;
+    -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none;
+    overscroll-behavior: none;
+  }
+
+  /* Stage = background image scaled like "cover", always centred.
+     The button lives inside it in %, so it stays glued to the same spot of the artwork. */
+  .stage {
+    position: absolute; left: 50%; top: 50%;
+    width:  max(100vw, calc(100vh  * var(--ratio)));
+    height: max(100vh, calc(100vw / var(--ratio)));
+    transform: translate(-50%, -50%);
+    background: var(--bg) center / 100% 100% no-repeat;
+  }
+  @supports (height: 100dvh) {
+    .stage {
+      width:  max(100vw,  calc(100dvh * var(--ratio)));
+      height: max(100dvh, calc(100vw  / var(--ratio)));
+    }
+  }
+
+  .add {
+    position: absolute; left: var(--btn-x); top: var(--btn-y);
+    width: var(--btn-w); aspect-ratio: 1074 / 406;
+    transform: translate(-50%, -50%);
+    background: none; border: 0; outline: 0; padding: 0; cursor: pointer;
+    touch-action: manipulation;
+    -webkit-appearance: none; appearance: none;
+  }
+  .add img {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    display: block; pointer-events: none;
+    -webkit-user-drag: none; user-drag: none;
+  }
+  /* pressed image sits on top, shown only while a finger is down */
+  .add .img-down { opacity: 0; }
+  .add.down .img-down { opacity: 1; }
+  .add.down { transform: translate(-50%, -50%) scale(.985); }
+  .add.busy { pointer-events: none; }
+
+  .hint {
+    position: absolute; left: 50%; top: calc(var(--btn-y) + 12%);
+    transform: translateX(-50%);
+    width: 86%; text-align: center;
+    font: 600 15px/1.35 -apple-system, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+    color: #fff; text-shadow: 0 1px 3px rgba(20, 28, 50, .65);
+    opacity: 0; transition: opacity .25s; pointer-events: none;
+  }
+  .hint.show { opacity: .95; }
+</style>
+</head>
+<body>
+  <main class="stage">
+    <button class="add" id="add" type="button" aria-label="Add repo">
+      <img class="img-up"   src="assets/add.png"         alt="" draggable="false">
+      <img class="img-down" src="assets/add-pressed.png" alt="" draggable="false">
+    </button>
+    <p class="hint" id="hint" role="status" aria-live="polite"></p>
+  </main>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------------- settings ---------------- */
+  var REPO = 'https://asumre.github.io/repobyb1tch/';
+
+  // Order matters: the first one that "opens" wins.
+  var MANAGERS = [
+    { id: 'sileo', name: 'Sileo', url: 'sileo://source/' + REPO },
+    { id: 'zebra', name: 'Zebra', url: 'zbra://sources/add/' + REPO },
+    { id: 'cydia', name: 'Cydia', url: 'cydia://url/https://cydia.saurik.com/api/share#?source=' + REPO }
+  ];
+  var TRY_TIMEOUT = 900; // ms to wait for the app to take over before trying the next one
+
+  var TEXT = {
+    opening:  'Opening {name}…',
+    none:     'Sileo / Zebra / Cydia not found. Repo link copied – add it manually.',
+    notIOS:   'Open this page on your iPhone. Repo link copied.'
+  };
+
+  /* ---------------- pressed look while finger is on the button ---------------- */
+  var btn  = document.getElementById('add');
+  var hint = document.getElementById('hint');
+
+  function down() { btn.classList.add('down'); }
+  function up()   { btn.classList.remove('down'); }
+
+  ['touchstart', 'pointerdown', 'mousedown'].forEach(function (e) { btn.addEventListener(e, down, { passive: true }); });
+  ['touchend', 'touchcancel', 'pointerup', 'pointercancel', 'pointerleave', 'mouseup', 'mouseleave']
+    .forEach(function (e) { btn.addEventListener(e, up, { passive: true }); });
+  // finger slid off the button and was released elsewhere
+  window.addEventListener('touchend', up, { passive: true });
+  window.addEventListener('blur', up);
+  // no long-press menu / selection
+  btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  /* ---------------- hint text ---------------- */
+  var hintTimer;
+  function say(msg, ms) {
+    hint.textContent = msg;
+    hint.classList.add('show');
+    clearTimeout(hintTimer);
+    if (ms) hintTimer = setTimeout(function () { hint.classList.remove('show'); }, ms);
+  }
+
+  function copyRepo() {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(REPO).catch(function () {});
+        return;
+      }
+    } catch (e) {}
+    try {
+      var t = document.createElement('textarea');
+      t.value = REPO; t.setAttribute('readonly', '');
+      t.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+      document.body.appendChild(t); t.select(); t.setSelectionRange(0, t.value.length);
+      document.execCommand('copy'); document.body.removeChild(t);
+    } catch (e) {}
+  }
+
+  /* ---------------- "is the app installed?" ----------------
+     A web page cannot ask iOS which apps exist. The only trick is to launch the
+     app's URL scheme and see whether the browser loses focus / the page gets hidden
+     (= iOS switched to the app). If nothing happens in TRY_TIMEOUT ms, the app is
+     considered missing and the next one is tried. */
+  function tryOpen(url) {
+    return new Promise(function (resolve) {
+      var done = false, frame, timer;
+
+      function finish(opened) {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        document.removeEventListener('visibilitychange', onVis);
+        window.removeEventListener('pagehide', onHide);
+        window.removeEventListener('blur', onHide);
+        if (frame && frame.parentNode) frame.parentNode.removeChild(frame);
+        resolve(opened);
+      }
+      function onVis()  { if (document.hidden) finish(true); }
+      function onHide() { finish(true); }
+
+      document.addEventListener('visibilitychange', onVis);
+      window.addEventListener('pagehide', onHide);
+      window.addEventListener('blur', onHide);
+      timer = setTimeout(function () { finish(false); }, TRY_TIMEOUT);
+
+      // hidden iframe: an uninstalled scheme fails silently, no "invalid address" alert
+      frame = document.createElement('iframe');
+      frame.style.cssText = 'position:absolute;width:0;height:0;border:0;visibility:hidden';
+      frame.src = url;
+      document.body.appendChild(frame);
+    });
+  }
+
+  function isIOS() {
+    return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+           (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }
+
+  var busy = false;
+  function addRepo() {
+    if (busy) return;
+    busy = true; btn.classList.add('busy');
+
+    var list = MANAGERS.slice();
+    // ?pm=sileo | zebra | cydia  – force one manager (handy for testing)
+    var m = /[?&]pm=(\w+)/.exec(location.search);
+    if (m) {
+      var only = list.filter(function (x) { return x.id === m[1].toLowerCase(); });
+      if (only.length) list = only;
+    }
+
+    if (!isIOS() && !m) {
+      copyRepo(); say(TEXT.notIOS, 5000);
+      busy = false; btn.classList.remove('busy'); return;
+    }
+
+    var i = 0;
+    (function next() {
+      if (i >= list.length) {
+        copyRepo(); say(TEXT.none, 6000);
+        busy = false; btn.classList.remove('busy'); return;
+      }
+      var mgr = list[i++];
+      say(TEXT.opening.replace('{name}', mgr.name));
+      tryOpen(mgr.url).then(function (opened) {
+        if (opened) {
+          setTimeout(function () { hint.classList.remove('show'); }, 1500);
+          busy = false; btn.classList.remove('busy');
+        } else {
+          next();
+        }
+      });
+    })();
+  }
+
+  btn.addEventListener('click', addRepo);
+})();
+</script>
+</body>
+</html>
