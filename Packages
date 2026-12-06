@@ -1,0 +1,60 @@
+Package: dev.memeguyonyt.tubereplacerplus
+Version: 2.0.505
+Architecture: iphoneos-arm
+Maintainer: Preloading <me@preloading.dev>
+Installed-Size: 7480
+Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 4.3), firmware (<< 15.0)
+Conflicts: bag.xml.tuberepair, dev.preloading.tubereplacer
+Replaces: dev.preloading.tubereplacer
+Provides: dev.preloading.tubereplacer
+Filename: debs/dev.memeguyonyt.tubereplacerplus_2.0.505_iphoneos-arm.deb
+Size: 1879782
+MD5sum: e54e5ff665fa2e99534220830a151594
+SHA1: 706c49f37eb98d0ebb9f9ce8aac28221bfaab8e8
+SHA256: d5a879f4ab8c42092f445d89e231d48c5619d1c2b8c85d5b74ecbd056cca2344
+Section: Tweaks
+Homepage: https://cydia.preloading.dev/depictions/tubereplacer/1.0/
+Description: A fix for YouTube with sign-in. Icon by aidenlovesstuff, original author is preloading
+Author: memeguyonyt
+Depiction: https://cydia.preloading.dev/depictions/tubereplacer/1.0/
+Icon: file:///Library/PreferenceBundles/TubeReplacerPrefs.bundle/icon@full.png
+Name: TubeReplacer+
+
+Package: dev.memeguyonyt.tubereplacerplus
+Version: 2.0.509-1+debug
+Architecture: iphoneos-arm64
+Maintainer: Preloading <me@preloading.dev>
+Installed-Size: 12668
+Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
+Conflicts: bag.xml.tuberepair, dev.preloading.tubereplacer
+Replaces: dev.preloading.tubereplacer
+Provides: dev.preloading.tubereplacer
+Filename: debs/dev.memeguyonyt.tubereplacerplus_2.0.509-1+debug_iphoneos-arm64.deb
+Size: 2527842
+MD5sum: 8ffdaf66c1511b91559f466efedd83e4
+SHA1: 251c2c6dd9414d1cf8fb92ddc98d0ec572dc9d4f
+SHA256: 1ae0100050d79ddbea1d613127ff4ee43570ecc1dad5a25fa75e2621759a5e35
+Section: Tweaks
+Homepage: https://cydia.preloading.dev/depictions/tubereplacer/1.0/
+Description: A fix for YouTube with sign-in. Icon by aidenlovesstuff, original author is preloading
+Author: memeguyonyt
+Depiction: https://cydia.preloading.dev/depictions/tubereplacer/1.0/
+Icon: file:///var/jb/Library/PreferenceLoader/Preferences/TubeReplacerPrefs@full.png
+Name: TubeReplacer+
+
+Package: prismshade.repackby.asumre
+Version: 19.10.2026-2+debug
+Architecture: iphoneos-arm64
+Maintainer: asumre
+Installed-Size: 34424
+Depends: mobilesubstrate
+Filename: debs/prismshade.repackby.asumre_19.10.2026-2+debug_iphoneos-arm64.deb
+Size: 28103660
+MD5sum: 9c9b70c8a8d289a71643e4f374e17d6a
+SHA1: a659e644857f2194e0df948b4682401b527c0f98
+SHA256: 5b046dd463ac308a302ea42fd5eb615bcf6c87c77faee92c530dafa59c0d9203
+Section: Tweaks
+Description: PrismShade shader library and ReShade FX resources for Roblox
+Author: kai, staraep, kiro
+Name: PrismShade for Rbx (rootless)
+
